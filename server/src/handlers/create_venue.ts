@@ -1,12 +1,13 @@
 
+import { db } from '../db';
+import { venuesTable } from '../db/schema';
 import { type CreateVenueInput, type Venue } from '../schema';
 
 export const createVenue = async (input: CreateVenueInput): Promise<Venue> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new venue (nightclub, bar, restaurant, etc.) in Bangkok
-    // and persisting it in the database with location data, pricing, and features.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+  try {
+    // Insert venue record
+    const result = await db.insert(venuesTable)
+      .values({
         name: input.name,
         description: input.description,
         type: input.type,
@@ -18,14 +19,25 @@ export const createVenue = async (input: CreateVenueInput): Promise<Venue> => {
         website: input.website,
         instagram: input.instagram,
         price_range: input.price_range,
-        rating: 0,
         opening_hours: input.opening_hours,
-        cover_charge: input.cover_charge,
+        cover_charge: input.cover_charge ? input.cover_charge.toString() : null, // Convert number to string for numeric column
         dress_code: input.dress_code,
         features: input.features,
-        images: input.images,
-        is_active: true,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Venue);
+        images: input.images
+      })
+      .returning()
+      .execute();
+
+    // Convert numeric fields and type arrays correctly before returning
+    const venue = result[0];
+    return {
+      ...venue,
+      cover_charge: venue.cover_charge ? parseFloat(venue.cover_charge) : null, // Convert string back to number
+      features: venue.features as string[], // Type assertion for JSON arrays
+      images: venue.images as string[] // Type assertion for JSON arrays
+    };
+  } catch (error) {
+    console.error('Venue creation failed:', error);
+    throw error;
+  }
 };

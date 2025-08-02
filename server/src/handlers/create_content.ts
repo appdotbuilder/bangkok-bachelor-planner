@@ -1,12 +1,13 @@
 
+import { db } from '../db';
+import { contentTable } from '../db/schema';
 import { type CreateContentInput, type Content } from '../schema';
 
 export const createContent = async (input: CreateContentInput): Promise<Content> => {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating new content (articles, listicles, guides, reviews)
-    // for the Bangkok bachelor party platform and persisting it in the database.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+  try {
+    // Insert content record
+    const result = await db.insert(contentTable)
+      .values({
         title: input.title,
         slug: input.slug,
         content: input.content,
@@ -16,8 +17,18 @@ export const createContent = async (input: CreateContentInput): Promise<Content>
         featured_image: input.featured_image,
         tags: input.tags,
         is_published: input.is_published,
-        published_at: input.is_published ? new Date() : null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Content);
+        published_at: input.is_published ? new Date() : null
+      })
+      .returning()
+      .execute();
+
+    const content = result[0];
+    return {
+      ...content,
+      tags: content.tags as string[] // Cast jsonb field to proper type
+    };
+  } catch (error) {
+    console.error('Content creation failed:', error);
+    throw error;
+  }
 };
